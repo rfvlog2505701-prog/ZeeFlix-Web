@@ -1,0 +1,54 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(self), geolocation=()" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    }
+  ],
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/video/:code", "destination": "/watch.html?v=:code" },
+    { "source": "/c/:id", "destination": "/channel.html?id=:id" },
+    { "source": "/p/:id", "destination": "/playlists.html?id=:id" },
+    { "source": "/home", "destination": "/home.html" },
+    { "source": "/watch", "destination": "/watch.html" },
+    { "source": "/shorts", "destination": "/shorts.html" },
+    { "source": "/comment", "destination": "/comment.html" },
+    { "source": "/comments", "destination": "/comment.html" },
+    { "source": "/upload", "destination": "/upload.html" },
+    { "source": "/status", "destination": "/status.html" },
+    { "source": "/community", "destination": "/status.html" },
+    { "source": "/search", "destination": "/search.html" },
+    { "source": "/trending", "destination": "/trending.html" },
+    { "source": "/explore", "destination": "/trending.html" },
+    { "source": "/channel", "destination": "/channel.html" },
+    { "source": "/playlists", "destination": "/playlists.html" },
+    { "source": "/library", "destination": "/playlists.html" },
+    { "source": "/history", "destination": "/history.html" },
+    { "source": "/notifications", "destination": "/notifications.html" },
+    { "source": "/watch-party", "destination": "/watch-party.html" },
+    { "source": "/ai", "destination": "/ai.html" },
+    { "source": "/analytics", "destination": "/analytics.html" },
+    { "source": "/profile", "destination": "/profile.html" },
+    { "source": "/settings", "destination": "/settings.html" }
+  ]
+}
