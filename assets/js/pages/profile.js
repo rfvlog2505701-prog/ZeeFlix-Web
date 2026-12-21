@@ -1,5 +1,5 @@
 // Account Profile & Channel Editor Page Module
-import { esc, onAuthUpdate, safeUrl, state, toast } from "../core.js";
+import { esc, loadPublicConfig, onAuthUpdate, safeUrl, state, toast } from "../core.js";
 import { FALLBACK_AV } from "../cards.js";
 import { googleSignIn, upsertMyChannelDoc } from "../firebase-client.js";
 import { mountShell, signOutAndNotify } from "../nav.js";
@@ -14,9 +14,31 @@ function render() {
         <h1 style="margin:0 0 8px;">Sign in to ZeeFlix</h1>
         <p>Use your Google account to sync Likes, Watch Later, Playlists, Watch Parties, Notifications, and manage your Creator Channel.</p>
         <button type="button" class="btn btn-primary btn-lg" id="profSignInBtn">🔑 Continue with Google</button>
+        <p id="profAuthError" class="hidden" style="margin-top:12px;color:#ff6b6b;font-size:13px;word-break:break-word;"></p>
       </div>`;
-    document.getElementById("profSignInBtn").onclick = async () => {
-      try { await googleSignIn(); toast("Signed in!", "success"); } catch (err) { toast(err.message, "error"); }
+    const btn = document.getElementById("profSignInBtn");
+    const errBox = document.getElementById("profAuthError");
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = "⏳ Connecting to Google…";
+      errBox.classList.add("hidden");
+      try {
+        const cfg = await loadPublicConfig();
+        const res = await googleSignIn(cfg?.firebase || null, cfg?.firebaseMissingVars || []);
+        if (res?.redirecting) {
+          toast("Redirecting to Google Sign-In…", "info");
+          return;
+        }
+        toast("Signed in!", "success");
+      } catch (err) {
+        const msg = err.message || "Google Sign-In failed";
+        errBox.textContent = msg;
+        errBox.classList.remove("hidden");
+        toast(msg, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔑 Continue with Google";
+      }
     };
     return;
   }
