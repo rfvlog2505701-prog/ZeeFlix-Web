@@ -30,12 +30,12 @@ Full multi-page hybrid streaming web app connected to **Firebase Auth + Firestor
 Copy `.env.example` into Vercel Environment Variables (never commit real secrets):
 - `CONVERTER_API_URL`
 - `CONVERTER_API_KEY`
-- `WEB_APP_BASE_URL` (default `https://web.zeeflix.vercel.app`)
+- `WEB_APP_BASE_URL` (default `https://webzeeflix.vercel.app`)
 - `RECAPTCHA_SITE_KEY`
 - `RECAPTCHA_SECRET_KEY`
 - `RECAPTCHA_MIN_SCORE` (default `0.5`)
 - `COOKIE_SECRET` (random 32+ char secret)
-- `ALLOWED_ORIGINS` (default `https://web.zeeflix.vercel.app`)
+- `ALLOWED_ORIGINS` (default `https://webzeeflix.vercel.app`)
 - `FIREBASE_WEB_API_KEY`
 - `FIREBASE_WEB_AUTH_DOMAIN`
 - `FIREBASE_WEB_PROJECT_ID`
