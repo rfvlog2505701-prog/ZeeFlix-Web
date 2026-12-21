@@ -1,4 +1,4 @@
-import { checkOrigin, fetchUpstream, readJsonBody, sendJson } from "./_util.js";
+import { checkOrigin, fetchUpstream, getWebBaseUrl, readJsonBody, sendJson } from "./_util.js";
 
 const SAFE_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
 
@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     return sendJson(res, 403, { ok: false, error: "Forbidden origin" });
   }
 
-  const url = new URL(req.url, "https://web.zeeflix.vercel.app");
+  const url = new URL(req.url, getWebBaseUrl());
   const action = (url.searchParams.get("action") || "chat").trim().toLowerCase();
 
   try {

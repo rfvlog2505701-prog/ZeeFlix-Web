@@ -3,6 +3,7 @@ import {
   checkOrigin,
   fetchUpstream,
   getConverterConfig,
+  getWebBaseUrl,
   readJsonBody,
   sendJson,
   verifyRecaptchaV3,
@@ -22,7 +23,7 @@ export default async function handler(req, res) {
     return sendJson(res, 403, { ok: false, error: "Forbidden origin" });
   }
 
-  const url = new URL(req.url, "https://web.zeeflix.vercel.app");
+  const url = new URL(req.url, getWebBaseUrl());
   const action = (url.searchParams.get("action") || "upload").trim().toLowerCase();
 
   try {

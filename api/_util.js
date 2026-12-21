@@ -12,7 +12,7 @@ function getCookieSecret() {
 }
 
 export function getWebBaseUrl() {
-  return (process.env.WEB_APP_BASE_URL || "https://web.zeeflix.vercel.app").replace(/\/+$/, "");
+  return (process.env.WEB_APP_BASE_URL || "https://webzeeflix.vercel.app").replace(/\/+$/, "");
 }
 
 export function getConverterConfig() {

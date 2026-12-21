@@ -1,6 +1,7 @@
 import {
   checkOrigin,
   fetchUpstream,
+  getWebBaseUrl,
   isSafeMediaUrl,
   parseCookies,
   readJsonBody,
@@ -109,7 +110,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "GET") {
-    const url = new URL(req.url, "https://web.zeeflix.vercel.app");
+    const url = new URL(req.url, getWebBaseUrl());
     const ticketRaw = (url.searchParams.get("ticket") || "").trim();
     const ticket = verifyTicket(ticketRaw);
     if (!ticket || !isSafeMediaUrl(ticket.u)) {

@@ -8,27 +8,36 @@ export default function handler(req, res) {
     return sendJson(res, 403, { ok: false, error: "Forbidden origin" });
   }
 
-  const firebaseApiKey = (process.env.FIREBASE_WEB_API_KEY || "").trim();
-  const firebaseAuthDomain = (process.env.FIREBASE_WEB_AUTH_DOMAIN || "").trim();
-  const firebaseProjectId = (process.env.FIREBASE_WEB_PROJECT_ID || "").trim();
-  const firebaseStorageBucket = (process.env.FIREBASE_WEB_STORAGE_BUCKET || "").trim();
-  const firebaseAppId = (process.env.FIREBASE_WEB_APP_ID || "").trim();
-  const firebaseDatabaseId = (process.env.FIREBASE_DATABASE_ID || "(default)").trim();
+  const clean = (v) => String(v || "").trim().replace(/^["']|["']$/g, "").trim();
 
-  const firebaseEnabled = Boolean(firebaseApiKey && firebaseAuthDomain && firebaseProjectId && firebaseAppId);
+  const firebaseApiKey = clean(process.env.FIREBASE_WEB_API_KEY);
+  const firebaseProjectId = clean(process.env.FIREBASE_WEB_PROJECT_ID);
+  const firebaseAuthDomain =
+    clean(process.env.FIREBASE_WEB_AUTH_DOMAIN) ||
+    (firebaseProjectId ? `${firebaseProjectId}.firebaseapp.com` : "");
+  const firebaseStorageBucket = clean(process.env.FIREBASE_WEB_STORAGE_BUCKET);
+  const firebaseAppId = clean(process.env.FIREBASE_WEB_APP_ID);
+  const firebaseDatabaseId = clean(process.env.FIREBASE_DATABASE_ID) || "(default)";
+
+  const missingFirebaseVars = [];
+  if (!firebaseApiKey) missingFirebaseVars.push("FIREBASE_WEB_API_KEY");
+  if (!firebaseProjectId) missingFirebaseVars.push("FIREBASE_WEB_PROJECT_ID");
+
+  const firebaseEnabled = Boolean(firebaseApiKey && firebaseProjectId && firebaseAuthDomain);
 
   return sendJson(res, 200, {
     ok: true,
     webBaseUrl: getWebBaseUrl(),
-    recaptchaSiteKey: (process.env.RECAPTCHA_SITE_KEY || "").trim(),
-    recaptchaEnabled: Boolean((process.env.RECAPTCHA_SECRET_KEY || "").trim() && (process.env.RECAPTCHA_SITE_KEY || "").trim()),
+    recaptchaSiteKey: clean(process.env.RECAPTCHA_SITE_KEY),
+    recaptchaEnabled: Boolean(clean(process.env.RECAPTCHA_SECRET_KEY) && clean(process.env.RECAPTCHA_SITE_KEY)),
+    firebaseMissingVars: missingFirebaseVars,
     firebase: firebaseEnabled
       ? {
           apiKey: firebaseApiKey,
           authDomain: firebaseAuthDomain,
           projectId: firebaseProjectId,
-          storageBucket: firebaseStorageBucket,
-          appId: firebaseAppId,
+          ...(firebaseStorageBucket ? { storageBucket: firebaseStorageBucket } : {}),
+          ...(firebaseAppId ? { appId: firebaseAppId } : {}),
           databaseId: firebaseDatabaseId,
         }
       : null,
