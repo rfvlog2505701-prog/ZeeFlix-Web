@@ -20,31 +20,32 @@ import {
   googleSignOut,
   initFirebaseClient,
 } from "./firebase-client.js";
+import { svgIcon } from "./icons.js";
 
 const NAV_MAIN = [
-  { key: "home", href: "/home.html", ico: "🏠", label: "Home" },
-  { key: "shorts", href: "/shorts.html", ico: "⚡", label: "Shorts" },
-  { key: "trending", href: "/trending.html", ico: "🔥", label: "Trending" },
-  { key: "status", href: "/status.html", ico: "📝", label: "Status & Polls" },
+  { key: "home", href: "/home.html", icon: "home", label: "Home" },
+  { key: "shorts", href: "/shorts.html", icon: "shorts", label: "Shorts" },
+  { key: "trending", href: "/trending.html", icon: "trending", label: "Trending" },
+  { key: "status", href: "/status.html", icon: "status", label: "Status & Polls" },
 ];
 
 const NAV_EXPERIENCE = [
-  { key: "ai", href: "/ai.html", ico: "✨", label: "AI Assistant" },
-  { key: "watch-party", href: "/watch-party.html", ico: "🎉", label: "Watch Party" },
-  { key: "search", href: "/search.html", ico: "🔍", label: "Explore Search" },
+  { key: "ai", href: "/ai.html", icon: "ai", label: "AI Assistant" },
+  { key: "watch-party", href: "/watch-party.html", icon: "party", label: "Watch Party" },
+  { key: "search", href: "/search.html", icon: "search", label: "Explore Search" },
 ];
 
 const NAV_LIBRARY = [
-  { key: "playlists", href: "/playlists.html", ico: "📚", label: "Library & Playlists" },
-  { key: "history", href: "/history.html", ico: "🕒", label: "History" },
-  { key: "notifications", href: "/notifications.html", ico: "🔔", label: "Notifications" },
+  { key: "playlists", href: "/playlists.html", icon: "playlists", label: "Library & Playlists" },
+  { key: "history", href: "/history.html", icon: "history", label: "History" },
+  { key: "notifications", href: "/notifications.html", icon: "bell", label: "Notifications" },
 ];
 
 const NAV_CREATOR = [
-  { key: "upload", href: "/upload.html", ico: "⬆️", label: "Upload Studio" },
-  { key: "analytics", href: "/analytics.html", ico: "📊", label: "Creator Analytics" },
-  { key: "profile", href: "/profile.html", ico: "👤", label: "Profile & Channel" },
-  { key: "settings", href: "/settings.html", ico: "⚙️", label: "Settings" },
+  { key: "upload", href: "/upload.html", icon: "upload", label: "Upload Studio" },
+  { key: "analytics", href: "/analytics.html", icon: "analytics", label: "Creator Analytics" },
+  { key: "profile", href: "/profile.html", icon: "profile", label: "Profile & Channel" },
+  { key: "settings", href: "/settings.html", icon: "settings", label: "Settings" },
 ];
 
 function renderLinks(items, activeKey) {
@@ -52,7 +53,7 @@ function renderLinks(items, activeKey) {
     .map(
       (item) => `
       <a href="${item.href}" class="nav-link ${item.key === activeKey ? "active" : ""}">
-        <span class="nav-ico">${item.ico}</span>
+        <span class="nav-ico">${svgIcon(item.icon, 20)}</span>
         <span class="nav-label">${esc(item.label)}</span>
       </a>`
     )
@@ -61,7 +62,7 @@ function renderLinks(items, activeKey) {
 
 export function mountShell(activeKey = "home") {
   const prefs = getPrefs();
-  applyTheme(prefs.theme);
+  applyTheme(prefs.theme || "light");
 
   const root = document.getElementById("app");
   if (!root) return null;
@@ -75,7 +76,7 @@ export function mountShell(activeKey = "home") {
     <div class="app-shell">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn" id="zfMenuBtn" type="button" aria-label="Toggle Menu">☰</button>
+          <button class="icon-btn" id="zfMenuBtn" type="button" aria-label="Toggle Menu">${svgIcon("menu", 22)}</button>
           <a href="/home.html" class="brand">
             <span class="brand-mark">Z▶</span>
             <span class="brand-text">ZeeFlix</span>
@@ -86,19 +87,19 @@ export function mountShell(activeKey = "home") {
         <form class="topbar-search" id="zfSearchForm" autocomplete="off">
           <input type="search" id="zfSearchInput" placeholder="Search videos, shorts, anime, channels..." aria-label="Search">
           <div class="search-actions">
-            <button class="icon-btn" id="zfVoiceBtn" type="button" title="Voice Search" aria-label="Voice Search">🎙️</button>
-            <button class="icon-btn" type="submit" title="Search" aria-label="Search">🔍</button>
+            <button class="icon-btn" id="zfVoiceBtn" type="button" title="Voice Search" aria-label="Voice Search">${svgIcon("mic", 18)}</button>
+            <button class="icon-btn" type="submit" title="Search" aria-label="Search">${svgIcon("search", 18)}</button>
           </div>
           <div class="search-suggest-box hidden" id="zfSuggestBox"></div>
         </form>
 
         <div class="topbar-right">
-          <a href="/upload.html" class="btn btn-sm hide-mobile" title="Upload">⬆️ Create</a>
+          <a href="/upload.html" class="btn btn-sm hide-mobile" title="Upload">${svgIcon("upload", 16)} <span>Create</span></a>
           <a href="/notifications.html" class="icon-btn bordered" title="Notifications" aria-label="Notifications">
-            🔔<span class="notif-badge hidden" id="zfNotifBadge">0</span>
+            ${svgIcon("bell", 19)}<span class="notif-badge hidden" id="zfNotifBadge">0</span>
           </a>
           <button class="user-pill" id="zfAuthBtn" type="button">
-            <span>Sign in</span>
+            ${svgIcon("profile", 18)} <span>Sign in</span>
           </button>
         </div>
       </header>
@@ -128,11 +129,11 @@ export function mountShell(activeKey = "home") {
       </div>
 
       <nav class="bottom-nav" aria-label="Mobile Navigation">
-        <a href="/home.html" class="bnav-item ${activeKey === "home" ? "active" : ""}"><span class="bnav-ico">🏠</span>Home</a>
-        <a href="/shorts.html" class="bnav-item ${activeKey === "shorts" ? "active" : ""}"><span class="bnav-ico">⚡</span>Shorts</a>
-        <a href="/upload.html" class="bnav-create" title="Upload">+</a>
-        <a href="/status.html" class="bnav-item ${activeKey === "status" ? "active" : ""}"><span class="bnav-ico">📝</span>Status</a>
-        <a href="/playlists.html" class="bnav-item ${activeKey === "playlists" ? "active" : ""}"><span class="bnav-ico">📚</span>Library</a>
+        <a href="/home.html" class="bnav-item ${activeKey === "home" ? "active" : ""}"><span class="bnav-ico">${svgIcon("home", 22)}</span>Home</a>
+        <a href="/shorts.html" class="bnav-item ${activeKey === "shorts" ? "active" : ""}"><span class="bnav-ico">${svgIcon("shorts", 22)}</span>Shorts</a>
+        <a href="/upload.html" class="bnav-create" title="Upload">${svgIcon("upload", 22)}</a>
+        <a href="/status.html" class="bnav-item ${activeKey === "status" ? "active" : ""}"><span class="bnav-ico">${svgIcon("status", 22)}</span>Status</a>
+        <a href="/playlists.html" class="bnav-item ${activeKey === "playlists" ? "active" : ""}"><span class="bnav-ico">${svgIcon("playlists", 22)}</span>Library</a>
       </nav>
     </div>
   `;
@@ -238,16 +239,32 @@ export function mountShell(activeKey = "home") {
     }
   };
 
+  window.addEventListener("zf-auth-error", (ev) => {
+    if (ev?.detail) toast(ev.detail, "error");
+  });
+
   authBtn.onclick = async () => {
     if (state.user) {
       window.location.href = "/profile.html";
       return;
     }
+    const prevHtml = authBtn.innerHTML;
+    authBtn.disabled = true;
+    authBtn.innerHTML = `<span>⏳</span><span>Signing in…</span>`;
     try {
-      await googleSignIn();
+      const cfg = await loadPublicConfig();
+      const res = await googleSignIn(cfg?.firebase || null, cfg?.firebaseMissingVars || []);
+      if (res?.redirecting) {
+        toast("Redirecting to Google Sign-In…", "info");
+        return;
+      }
       toast("Signed in with Google!", "success");
     } catch (err) {
       toast(err.message || "Sign-in failed", "error");
+    } finally {
+      authBtn.disabled = false;
+      if (!state.user) authBtn.innerHTML = prevHtml;
+      updateAuthUI();
     }
   };
 

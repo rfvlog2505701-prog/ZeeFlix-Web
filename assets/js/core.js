@@ -1,6 +1,6 @@
 // Core Utilities, Config, reCAPTCHA v3, Storage, Toasts, Modals, Share & TTS
 export const WEB_VERSION = "45.0";
-export const DEFAULT_WEB_BASE = "https://web.zeeflix.vercel.app";
+export const DEFAULT_WEB_BASE = "https://webzeeflix.vercel.app";
 
 export const state = {
   config: null,
@@ -96,7 +96,7 @@ export function getShareUrl(video) {
 // Local Preferences & Client State (NO App Lock PIN system on web)
 const PREFS_KEY = "zf_prefs_v45";
 const DEFAULT_PREFS = {
-  theme: "dark",
+  theme: "light",
   defaultQuality: "1080p",
   autoplay: true,
   dataSaver: false,
@@ -124,7 +124,7 @@ export function setPrefs(patch) {
 
 export function applyTheme(theme) {
   const allowed = new Set(["dark", "light", "amoled", "midnight"]);
-  document.documentElement.setAttribute("data-theme", allowed.has(theme) ? theme : "dark");
+  document.documentElement.setAttribute("data-theme", allowed.has(theme) ? theme : "light");
 }
 
 function readJsonList(key) {
@@ -314,7 +314,7 @@ export function toast(msg, type = "info") {
   el.className = `toast ${type}`;
   el.textContent = String(msg || "");
   stack.appendChild(el);
-  setTimeout(() => { el.remove(); }, 3400);
+  setTimeout(() => { el.remove(); }, type === "error" ? 7500 : 3400);
 }
 
 export function openModal(title, bodyHtml, onMount) {

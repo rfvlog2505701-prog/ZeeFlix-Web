@@ -6,31 +6,120 @@ let dbInst = null;
 let authMod = null;
 let fsMod = null;
 
+let initPromise = null;
+let authListenerBound = false;
+let activeOnUserChange = null;
+
+function formatFirebaseAuthError(err) {
+  const code = String(err?.code || "");
+  const host = typeof window !== "undefined" ? window.location.hostname : "your-domain";
+  if (code === "auth/unauthorized-domain") {
+    return `Domain not authorized (${host}). Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains. (${code})`;
+  }
+  if (code === "auth/operation-not-allowed") {
+    return `Google Sign-In is disabled in Firebase Console. Enable Google under Authentication → Sign-in method. (${code})`;
+  }
+  if (code === "auth/invalid-api-key" || code === "auth/api-key-not-valid.-please-pass-a-valid-api-key.") {
+    return `Invalid FIREBASE_WEB_API_KEY in Vercel env vars. Copy the Web App API key from Firebase Project Settings and redeploy. (${code})`;
+  }
+  if (code === "auth/popup-closed-by-user") {
+    return "Sign-in window was closed before completing login.";
+  }
+  if (code === "auth/cancelled-popup-request") {
+    return "Previous sign-in window was cancelled. Please try again.";
+  }
+  if (code === "auth/network-request-failed") {
+    return `Network error during Google Sign-In. Check connection or ad-blockers. (${code})`;
+  }
+  if (code === "auth/internal-error") {
+    return `Firebase Auth internal error. Verify Authorized domains (${host}) and Google OAuth consent screen in Firebase Console. (${code})`;
+  }
+  if (code) {
+    return `${err?.message || "Google Sign-In failed"} (${code})`;
+  }
+  return err?.message || "Google Sign-In failed";
+}
+
+function shouldFallbackToRedirect(err) {
+  const code = String(err?.code || "");
+  return (
+    code === "auth/popup-blocked" ||
+    code === "auth/operation-not-supported-in-this-environment" ||
+    code === "auth/web-storage-unsupported"
+  );
+}
+
 export async function initFirebaseClient(firebaseConfig, onUserChange) {
+  if (typeof onUserChange === "function") {
+    activeOnUserChange = onUserChange;
+  }
+  if (authInst && dbInst && authMod && fsMod) {
+    if (activeOnUserChange && authInst.currentUser !== undefined) {
+      const token = authInst.currentUser
+        ? await authInst.currentUser.getIdToken().catch(() => "")
+        : "";
+      activeOnUserChange(authInst.currentUser || null, token);
+    }
+    return true;
+  }
+  if (initPromise) return initPromise;
   if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
     return false;
   }
-  try {
-    const [fbApp, fbAuth, fbFs] = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
-      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),
-    ]);
-    authMod = fbAuth;
-    fsMod = fbFs;
-    appInst = fbApp.getApps().length ? fbApp.getApps()[0] : fbApp.initializeApp(firebaseConfig);
-    authInst = fbAuth.getAuth(appInst);
-    const dbId = firebaseConfig.databaseId && firebaseConfig.databaseId !== "(default)" ? firebaseConfig.databaseId : undefined;
-    dbInst = dbId ? fbFs.getFirestore(appInst, dbId) : fbFs.getFirestore(appInst);
 
-    fbAuth.onAuthStateChanged(authInst, async (user) => {
-      const token = user ? await user.getIdToken().catch(() => "") : "";
-      onUserChange(user || null, token);
-    });
-    return true;
-  } catch {
-    return false;
-  }
+  initPromise = (async () => {
+    try {
+      const [fbApp, fbAuth, fbFs] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),
+      ]);
+      authMod = fbAuth;
+      fsMod = fbFs;
+
+      const resolvedConfig = {
+        ...firebaseConfig,
+        authDomain: firebaseConfig.authDomain || `${firebaseConfig.projectId}.firebaseapp.com`,
+      };
+      appInst = fbApp.getApps().length ? fbApp.getApps()[0] : fbApp.initializeApp(resolvedConfig);
+      authInst = fbAuth.getAuth(appInst);
+      await fbAuth.setPersistence(authInst, fbAuth.browserLocalPersistence).catch(() => {});
+
+      const dbId =
+        resolvedConfig.databaseId && resolvedConfig.databaseId !== "(default)"
+          ? resolvedConfig.databaseId
+          : undefined;
+      dbInst = dbId ? fbFs.getFirestore(appInst, dbId) : fbFs.getFirestore(appInst);
+
+      if (!authListenerBound) {
+        authListenerBound = true;
+        fbAuth.onAuthStateChanged(authInst, async (user) => {
+          const token = user ? await user.getIdToken().catch(() => "") : "";
+          if (activeOnUserChange) activeOnUserChange(user || null, token);
+        });
+      }
+
+      // Complete signInWithRedirect flow if returning from Google OAuth
+      fbAuth.getRedirectResult(authInst).then(async (res) => {
+        if (res?.user && activeOnUserChange) {
+          const token = await res.user.getIdToken().catch(() => "");
+          activeOnUserChange(res.user, token);
+        }
+      }).catch((err) => {
+        if (typeof window !== "undefined" && err?.code) {
+          window.dispatchEvent(new CustomEvent("zf-auth-error", { detail: formatFirebaseAuthError(err) }));
+        }
+      });
+
+      return true;
+    } catch (err) {
+      initPromise = null;
+      console.error("[ZeeFlix Firebase Init]", err);
+      return false;
+    }
+  })();
+
+  return initPromise;
 }
 
 export function isReady() {
@@ -46,12 +135,35 @@ export async function getFreshIdToken() {
   return u ? u.getIdToken().catch(() => "") : "";
 }
 
-export async function googleSignIn() {
-  if (!authInst || !authMod) throw new Error("Google Sign-In is not configured on this deployment");
+export async function googleSignIn(firebaseConfig = null, missingVars = []) {
+  if (!authInst || !authMod) {
+    if (firebaseConfig) {
+      await initFirebaseClient(firebaseConfig, activeOnUserChange);
+    } else if (initPromise) {
+      await initPromise;
+    }
+  }
+  if (!authInst || !authMod) {
+    const hint = Array.isArray(missingVars) && missingVars.length
+      ? ` Missing Vercel env vars: ${missingVars.join(", ")}.`
+      : " Check FIREBASE_WEB_API_KEY and FIREBASE_WEB_PROJECT_ID in Vercel and redeploy.";
+    throw new Error(`Google Sign-In is not initialized.${hint}`);
+  }
+
   const provider = new authMod.GoogleAuthProvider();
-  const res = await authMod.signInWithPopup(authInst, provider);
-  const token = await res.user.getIdToken();
-  return { user: res.user, token };
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  try {
+    const res = await authMod.signInWithPopup(authInst, provider);
+    const token = await res.user.getIdToken();
+    return { user: res.user, token, redirecting: false };
+  } catch (err) {
+    if (shouldFallbackToRedirect(err)) {
+      await authMod.signInWithRedirect(authInst, provider);
+      return { user: null, token: "", redirecting: true };
+    }
+    throw new Error(formatFirebaseAuthError(err));
+  }
 }
 
 export async function googleSignOut() {
@@ -328,3 +440,73 @@ export function subscribeWatchPartyChat(roomCode, cb) {
     cb(msgs);
   }, () => {});
 }
+
+export async function fetchFirestoreShorts(limitCount = 30) {
+  if (!dbInst) {
+    const [fbApp, fbFs] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),
+    ]);
+    fsMod = fbFs;
+    if (!appInst) {
+      appInst = fbApp.getApps().length
+        ? fbApp.getApps()[0]
+        : fbApp.initializeApp({ projectId: "zeeflix-ba347" });
+    }
+    dbInst = fbFs.getFirestore(appInst, "ai-studio-android-submit-1c116a00-2c7c-4e7e-a1d2-42206f60d5a1");
+  }
+  try {
+    const q = fsMod.query(
+      fsMod.collection(dbInst, "videos"),
+      fsMod.where("isPublished", "==", true),
+      fsMod.limit(limitCount * 2)
+    );
+    const snap = await fsMod.getDocs(q);
+    const items = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((v) => Boolean(v.isShort) && v.visibility !== "private");
+    return items.slice(0, limitCount);
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchFirestoreVideoByCodeOrId(codeOrId) {
+  const clean = String(codeOrId || "").trim();
+  if (!clean) return null;
+  if (!dbInst) {
+    const [fbApp, fbFs] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),
+    ]);
+    fsMod = fbFs;
+    if (!appInst) {
+      appInst = fbApp.getApps().length
+        ? fbApp.getApps()[0]
+        : fbApp.initializeApp({ projectId: "zeeflix-ba347" });
+    }
+    dbInst = fbFs.getFirestore(appInst, "ai-studio-android-submit-1c116a00-2c7c-4e7e-a1d2-42206f60d5a1");
+  }
+  try {
+    // 1. Try shareCode lookup
+    const q = fsMod.query(
+      fsMod.collection(dbInst, "videos"),
+      fsMod.where("shareCode", "==", clean),
+      fsMod.limit(1)
+    );
+    const snap = await fsMod.getDocs(q);
+    if (!snap.empty) {
+      const doc = snap.docs[0];
+      return { id: doc.id, ...doc.data() };
+    }
+    // 2. Direct document ID lookup
+    const directSnap = await fsMod.getDoc(fsMod.doc(dbInst, "videos", clean));
+    if (directSnap.exists()) {
+      return { id: directSnap.id, ...directSnap.data() };
+    }
+  } catch (err) {
+    console.warn("[Firestore Video Fetch]", err);
+  }
+  return null;
+}
+

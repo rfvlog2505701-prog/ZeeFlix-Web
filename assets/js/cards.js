@@ -1,9 +1,10 @@
 // Shared Video & Shorts Card Renderers with 3-Dot Action Menus
 import { esc, fmtCount, fmtDuration, fmtTimeAgo, openModal, queueStore, safeUrl, shareVideo, state, toast } from "./core.js";
 import { submitReportDoc, toggleWatchLaterDoc } from "./firebase-client.js";
+import { svgIcon } from "./icons.js";
 
-export const FALLBACK_THUMB = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360' viewBox='0 0 640 360'%3E%3Crect fill='%23161b28' width='640' height='360'/%3E%3Ctext x='50%25' y='50%25' fill='%236f7c95' font-family='sans-serif' font-size='28' font-weight='bold' text-anchor='middle' dominant-baseline='middle'%3EZeeFlix%3C/text%3E%3C/svg%3E";
-export const FALLBACK_AV = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%232563eb' width='80' height='80'/%3E%3Ctext x='50%25' y='54%25' fill='white' font-family='sans-serif' font-size='32' font-weight='bold' text-anchor='middle' dominant-baseline='middle'%3EZ%3C/text%3E%3C/svg%3E";
+export const FALLBACK_THUMB = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360' viewBox='0 0 640 360'%3E%3Crect fill='%23f1f5f9' width='640' height='360'/%3E%3Ctext x='50%25' y='50%25' fill='%2394a3b8' font-family='sans-serif' font-size='28' font-weight='bold' text-anchor='middle' dominant-baseline='middle'%3EZeeFlix%3C/text%3E%3C/svg%3E";
+export const FALLBACK_AV = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23ff0033' width='80' height='80'/%3E%3Ctext x='50%25' y='54%25' fill='white' font-family='sans-serif' font-size='32' font-weight='bold' text-anchor='middle' dominant-baseline='middle'%3EZ%3C/text%3E%3C/svg%3E";
 
 const cardMap = new Map();
 
@@ -42,12 +43,12 @@ export function renderVideoCard(v, opts = {}) {
         <div class="vmenu-wrap">
           <button type="button" class="icon-btn" data-menu-toggle="${esc(v.id)}" aria-label="More options">⋮</button>
           <div class="vmenu hidden" id="vmenu-${esc(v.id)}">
-            <button type="button" data-act="queue" data-vid="${esc(v.id)}">➕ Add to Queue</button>
-            <button type="button" data-act="watchlater" data-vid="${esc(v.id)}">🕒 Watch Later</button>
-            <a href="/comment.html?v=${encodeURIComponent(v.shareCode || v.id)}">💬 Open Comments</a>
-            <a href="/watch-party.html?v=${encodeURIComponent(v.shareCode || v.id)}">🎉 Start Watch Party</a>
-            <a href="/ai.html?v=${encodeURIComponent(v.shareCode || v.id)}">✨ Ask AI about Video</a>
-            <button type="button" data-act="share" data-vid="${esc(v.id)}">🔗 Copy Share URL</button>
+            <button type="button" data-act="queue" data-vid="${esc(v.id)}">${svgIcon("playlists", 16)} Add to Queue</button>
+            <button type="button" data-act="watchlater" data-vid="${esc(v.id)}">${svgIcon("history", 16)} Watch Later</button>
+            <a href="/comment.html?v=${encodeURIComponent(v.shareCode || v.id)}">${svgIcon("status", 16)} Open Comments</a>
+            <a href="/watch-party.html?v=${encodeURIComponent(v.shareCode || v.id)}">${svgIcon("party", 16)} Start Watch Party</a>
+            <a href="/ai.html?v=${encodeURIComponent(v.shareCode || v.id)}">${svgIcon("ai", 16)} Ask AI about Video</a>
+            <button type="button" data-act="share" data-vid="${esc(v.id)}">${svgIcon("share", 16)} Copy Share URL</button>
             <button type="button" data-act="report" data-vid="${esc(v.id)}">🚩 Report</button>
           </div>
         </div>
